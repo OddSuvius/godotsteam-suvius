@@ -1,6 +1,7 @@
 # GodotSteam for GDExtension | Community Edition
 An ecosystem of tools for [Godot Engine](https://godotengine.org) and [Valve's Steam](https://store.steampowered.com). For the Windows, Linux, and Mac platforms.
 
+Notice: This branch is now retired as it has been [merged into the godot4 branch](https://codeberg.org/godotsteam/godotsteam/src/branch/godot4). This branch still works fine but will not receive any further updates.
 
 Additional Flavors
 ---
@@ -78,6 +79,7 @@ Known Issues
 ---
 - GDExtension for 4.4 is **not** compatible with 4.3.x or lower. Please check the versions you are using.
 - Overlay will not work in the editor but will work in export projects when uploaded to Steam.  This seems to a limitation with Vulkan currently.
+- If using the Steam version of Godot on Windows, you may need to manually update Godot's steam_api64.dll or steam_api.dll with GodotSteam's version as it is sometimes outdated and may cause the plug-in to fail to load.
 
 
 Quick How-To
