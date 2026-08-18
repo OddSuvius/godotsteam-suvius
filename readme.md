@@ -1,7 +1,7 @@
 # GodotSteam for GDExtension | Community Edition
 An ecosystem of tools for [Godot Engine](https://godotengine.org) and [Valve's Steam](https://store.steampowered.com). For the Windows, Linux, and Mac platforms.
 
-Notice: This branch is now retired as it has been [merged into the godot4 branch](https://codeberg.org/godotsteam/godotsteam/src/branch/godot4). This branch still works fine but will not receive any further updates.
+**Notice: This branch is now retired as it has been [merged into the godot4 branch](https://codeberg.org/godotsteam/godotsteam/src/branch/godot4). This branch still works fine but will not receive any further updates.**
 
 Additional Flavors
 ---
