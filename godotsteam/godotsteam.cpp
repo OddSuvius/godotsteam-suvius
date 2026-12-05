@@ -3614,7 +3614,7 @@ PackedInt64Array Steam::sendMessages(uint32_t connection_handle, Array messages,
 Dictionary Steam::sendMessageToConnection(uint32_t connection_handle, const PackedByteArray message, int flags) {
 	Dictionary message_response;
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingSockets_SteamAPI() == nullptr, message_response, "Networking Sockets class not found, Steam may not be initialized: sendMessageToConnection");
-	int64 number;
+	int64 number = 0;
 	Result result = (Result)SteamAPI_ISteamNetworkingSockets_SendMessageToConnection(SteamAPI_SteamNetworkingSockets_SteamAPI(), (HSteamNetConnection)connection_handle, message.ptr(), message.size(), flags, &number);
 	message_response["result"] = result;
 	message_response["message_number"] = (uint64_t)number;
@@ -3749,7 +3749,7 @@ Dictionary Steam::getConnectionInfo(uint32_t connection_handle) {
 Dictionary Steam::getDetailedConnectionStatus(uint32_t connection) {
 	Dictionary connection_status;
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingSockets_SteamAPI() == nullptr, connection_status, "Networking Sockets class not found, Steam may not be initialized: getDetailedConnectionStatus");
-	char buffer[STEAM_LARGE_BUFFER_SIZE];
+	char buffer[STEAM_LARGE_BUFFER_SIZE]{};
 	int success = SteamAPI_ISteamNetworkingSockets_GetDetailedConnectionStatus(SteamAPI_SteamNetworkingSockets_SteamAPI(), (HSteamNetConnection)connection, buffer, STEAM_LARGE_BUFFER_SIZE);
 
 	connection_status["success"] = success;
@@ -3967,12 +3967,12 @@ Dictionary Steam::getCertificateRequest() {
 	PackedByteArray certificate;
 	certificate.resize(512);
 	int cert_size = certificate.size();
-	SteamNetworkingErrMsg error_message;
+	SteamNetworkingErrMsg error_message{};
 	if (SteamAPI_ISteamNetworkingSockets_GetCertificateRequest(SteamAPI_SteamNetworkingSockets_SteamAPI(), &cert_size, certificate.ptrw(), error_message)) {
 		certificate.resize(cert_size);
 		cert_information["certificate"] = certificate;
-		cert_information["error_message"] = error_message;
 	}
+	cert_information["error_message"] = error_message;
 	return cert_information;
 }
 
@@ -3980,13 +3980,10 @@ Dictionary Steam::getCertificateRequest() {
 Dictionary Steam::setCertificate(const PackedByteArray &certificate) {
 	Dictionary certificate_data;
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingSockets_SteamAPI() == nullptr, certificate_data, "Networking Sockets class not found, Steam may not be initialized: setCertificate");
-	bool success = false;
-	SteamNetworkingErrMsg error_message;
-
-	if (SteamAPI_ISteamNetworkingSockets_SetCertificate(SteamAPI_SteamNetworkingSockets_SteamAPI(), (void *)certificate.ptr(), certificate.size(), error_message)) {
-		certificate_data["response"] = success;
-		certificate_data["error"] = error_message;
-	}
+	SteamNetworkingErrMsg error_message{};
+	bool success = SteamAPI_ISteamNetworkingSockets_SetCertificate(SteamAPI_SteamNetworkingSockets_SteamAPI(), (void *)certificate.ptr(), certificate.size(), error_message);
+	certificate_data["response"] = success;
+	certificate_data["error"] = error_message;
 	return certificate_data;
 }
 
@@ -4030,7 +4027,6 @@ Dictionary Steam::getFakeIP(int first_port) {
 	fake_ip["ip"] = getStringFromIP(fake_ip_result.m_unIP);
 
 	PackedInt32Array ports;
-	ports.resize(SteamNetworkingFakeIPResult_t::k_nMaxReturnPorts);
 	for (size_t i = 0; i < SteamNetworkingFakeIPResult_t::k_nMaxReturnPorts; i++) {
 		ports.append(fake_ip_result.m_unPorts[i]);
 	}
