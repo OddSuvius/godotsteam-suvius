@@ -79,8 +79,11 @@ def installed():
 
 
 def extract(source):
-	shutil.rmtree(DEST / "public", ignore_errors=True)
-	shutil.rmtree(DEST / "redistributable_bin", ignore_errors=True)
+	for part in ("public", "redistributable_bin"):
+		if (DEST / part).is_symlink():
+			(DEST / part).unlink()
+		else:
+			shutil.rmtree(DEST / part, ignore_errors=True)
 	DEST.mkdir(parents=True, exist_ok=True)
 	if source.is_dir():
 		for part in ("public", "redistributable_bin"):
