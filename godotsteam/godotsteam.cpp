@@ -4153,6 +4153,8 @@ Dictionary Steam::getLocalPingLocation() {
 // accurate, since it will be based on the route likely to be actually used.
 int Steam::estimatePingTimeBetweenTwoLocations(PackedByteArray location1, PackedByteArray location2) {
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingUtils_SteamAPI() == nullptr, 0, "Networking Utils class not found, Steam may not be initialized: estimatePingTimeBetweenTwoLocations");
+	ERR_FAIL_COND_V_MSG(location1.size() < 512, 0, "Ping locations are 512 bytes: estimatePingTimeBetweenTwoLocations");
+	ERR_FAIL_COND_V_MSG(location2.size() < 512, 0, "Ping locations are 512 bytes: estimatePingTimeBetweenTwoLocations");
 	SteamNetworkPingLocation_t ping_location1;
 	SteamNetworkPingLocation_t ping_location2;
 	uint8_t *input_location_1 = (uint8_t *)location1.ptr();
@@ -4171,6 +4173,7 @@ int Steam::estimatePingTimeBetweenTwoLocations(PackedByteArray location1, Packed
 // need to calculate a bunch of these in a loop to find the fastest one.
 int Steam::estimatePingTimeFromLocalHost(PackedByteArray location) {
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingUtils_SteamAPI() == nullptr, 0, "Networking Utils class not found, Steam may not be initialized: estimatePingTimeFromLocalHost");
+	ERR_FAIL_COND_V_MSG(location.size() < 512, 0, "Ping locations are 512 bytes: estimatePingTimeFromLocalHost");
 	SteamNetworkPingLocation_t ping_location;
 	uint8_t *input_location = (uint8_t *)location.ptr();
 	for (int j = 0; j < 512; j++) {
@@ -4185,13 +4188,14 @@ int Steam::estimatePingTimeFromLocalHost(PackedByteArray location) {
 String Steam::convertPingLocationToString(PackedByteArray location) {
 	String location_string = "";
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingUtils_SteamAPI() == nullptr, location_string, "Networking Utils class not found, Steam may not be initialized: convertPingLocationToString");
+	ERR_FAIL_COND_V_MSG(location.size() < 512, location_string, "Ping locations are 512 bytes: convertPingLocationToString");
 	SteamNetworkPingLocation_t ping_location;
 	uint8_t *input_location = (uint8_t *)location.ptr();
 	for (int j = 0; j < 512; j++) {
 		ping_location.m_data[j] = input_location[j];
 	}
 
-	char buffer[512 + 1]{};
+	char buffer[k_cchMaxSteamNetworkingPingLocationString]{};
 	SteamAPI_ISteamNetworkingUtils_ConvertPingLocationToString(SteamAPI_SteamNetworkingUtils_SteamAPI(), ping_location, buffer, k_cchMaxSteamNetworkingPingLocationString);
 	location_string += buffer;
 	return location_string;
