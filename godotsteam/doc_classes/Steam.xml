@@ -608,8 +608,9 @@
 			<param index="3" name="weights" type="Array" />
 			<description>
 				Configure multiple outbound messages streams ("lanes") on a connection, and control head-of-line blocking between them. Messages within a given lane are always sent in the order they are queued, but messages from different lanes may be sent out of order. Each lane has its own message number sequence. The first message sent on each lane will be assigned the number 1.
-				Each lane has a "priority". Lower priority lanes will only be processed when all higher-priority lanes are empty. The magnitudes of the priority values are not relevant, only their sort order. Higher numeric values take priority over lower numeric values.
+				Each lane has a "priority". Lanes with higher numeric values will only be processed when all lanes with lower numeric values are empty, so 0 is sent before 1. The magnitudes of the priority values are not relevant, only their sort order.
 				Each lane also is assigned a weight, which controls the approximate proportion of the bandwidth that will be consumed by the lane, relative to other lanes of the same priority. (This is assuming the lane stays busy. An idle lane does not build up "credits" to be be spent once a message is queued.) This value is only meaningful as a proportion, relative to other lanes with the same priority. For lanes with different priorities, the strict priority order will prevail, and their weights relative to each other are not relevant. Thus, if a lane has a unique priority value, the weight value for that lane is not relevant.
+				Pass an empty [param priorities] to give every lane the same priority, or an empty [param weights] to share bandwidth equally. Otherwise each array needs one entry per lane.
 			</description>
 		</method>
 		<method name="connectByIPAddress">
