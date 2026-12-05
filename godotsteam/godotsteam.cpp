@@ -3651,6 +3651,7 @@ Array Steam::receiveMessagesOnConnection(uint32_t connection_handle, int max_mes
 		message["time_received"] = (uint64_t)connection_messages[i]->m_usecTimeReceived;
 		message["message_number"] = (uint64_t)connection_messages[i]->m_nMessageNumber;
 		message["flags"] = connection_messages[i]->m_nFlags;
+		message["lane"] = connection_messages[i]->m_idxLane;
 		messages.append(message);
 
 		SteamAPI_SteamNetworkingMessage_t_Release(connection_messages[i]);
@@ -3705,6 +3706,7 @@ Array Steam::receiveMessagesOnPollGroup(uint32_t poll_group, int max_messages) {
 		message["time_received"] = (uint64_t)poll_messages[i]->m_usecTimeReceived;
 		message["message_number"] = (uint64_t)poll_messages[i]->m_nMessageNumber;
 		message["flags"] = poll_messages[i]->m_nFlags;
+		message["lane"] = poll_messages[i]->m_idxLane;
 		messages.append(message);
 
 		SteamAPI_SteamNetworkingMessage_t_Release(poll_messages[i]);

@@ -4714,6 +4714,7 @@
 					┠╴message_number (int)
 					┠╴channel (int)
 					┠╴flags (int)
+					┠╴lane (int)
 					┖╴sender_user_data (int)
 				[/codeblock]
 			</description>
@@ -4736,6 +4737,7 @@
 					┠╴message_number (int)
 					┠╴channel (int)
 					┠╴flags (int)
+					┠╴lane (int)
 					┖╴sender_user_data (int)
 				[/codeblock]
 			</description>
