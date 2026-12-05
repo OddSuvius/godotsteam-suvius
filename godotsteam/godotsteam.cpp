@@ -3458,6 +3458,7 @@ Dictionary Steam::getSessionConnectionInfo(uint64_t remote_steam_id, bool get_co
 Array Steam::receiveMessagesOnChannel(int channel, int max_messages) {
 	Array messages;
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingMessages_SteamAPI() == nullptr, messages, "Networking Messages class not found, Steam may not be initialized: receiveMessagesOnChannel");
+	ERR_FAIL_COND_V_MSG(max_messages <= 0, messages, "Max messages must be positive: receiveMessagesOnChannel");
 	SteamNetworkingMessage_t **channel_messages = new SteamNetworkingMessage_t *[max_messages];
 	int available_messages = SteamAPI_ISteamNetworkingMessages_ReceiveMessagesOnChannel(SteamAPI_SteamNetworkingMessages_SteamAPI(), channel, channel_messages, max_messages);
 
@@ -3633,6 +3634,7 @@ int Steam::flushMessagesOnConnection(uint32_t connection_handle) {
 Array Steam::receiveMessagesOnConnection(uint32_t connection_handle, int max_messages) {
 	Array messages;
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingSockets_SteamAPI() == nullptr, messages, "Networking Sockets class not found, Steam may not be initialized: receiveMessagesOnConnection");
+	ERR_FAIL_COND_V_MSG(max_messages <= 0, messages, "Max messages must be positive: receiveMessagesOnConnection");
 	SteamNetworkingMessage_t **connection_messages = new SteamNetworkingMessage_t *[max_messages];
 	int available_messages = SteamAPI_ISteamNetworkingSockets_ReceiveMessagesOnConnection(SteamAPI_SteamNetworkingSockets_SteamAPI(), (HSteamNetConnection)connection_handle, connection_messages, max_messages);
 
@@ -3688,6 +3690,7 @@ bool Steam::setConnectionPollGroup(uint32_t connection_handle, uint32_t poll_gro
 Array Steam::receiveMessagesOnPollGroup(uint32_t poll_group, int max_messages) {
 	Array messages;
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingSockets_SteamAPI() == nullptr, messages, "Networking Sockets class not found, Steam may not be initialized: receiveMessagesOnPollGroup");
+	ERR_FAIL_COND_V_MSG(max_messages <= 0, messages, "Max messages must be positive: receiveMessagesOnPollGroup");
 	SteamNetworkingMessage_t** poll_messages = new SteamNetworkingMessage_t *[max_messages];
 	int available_messages = SteamAPI_ISteamNetworkingSockets_ReceiveMessagesOnPollGroup(SteamAPI_SteamNetworkingSockets_SteamAPI(), (HSteamNetPollGroup)poll_group, poll_messages, max_messages);
 	for (int i = 0; i < available_messages; i++) {
@@ -3887,6 +3890,7 @@ Dictionary Steam::getConnectionRealTimeStatus(uint32_t connection, int lanes, bo
 	Dictionary real_time_status;
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingSockets_SteamAPI() == nullptr, real_time_status, "Networking Sockets class not found, Steam may not be initialized: getConnectionRealTimeStatus");
 	SteamNetConnectionRealTimeStatus_t this_status;
+	ERR_FAIL_COND_V_MSG(lanes < 0, real_time_status, "Lanes cannot be negative: getConnectionRealTimeStatus");
 	SteamNetConnectionRealTimeLaneStatus_t *lanes_array = new SteamNetConnectionRealTimeLaneStatus_t[lanes];
 	int result = SteamAPI_ISteamNetworkingSockets_GetConnectionRealTimeStatus(SteamAPI_SteamNetworkingSockets_SteamAPI(), (HSteamNetConnection)connection, &this_status, lanes, lanes_array);
 
@@ -3931,14 +3935,23 @@ Dictionary Steam::getConnectionRealTimeStatus(uint32_t connection, int lanes, bo
 // Each lane has its own message number sequence.  The first message sent on each lane will be assigned the number 1.
 int Steam::configureConnectionLanes(uint32_t connection, uint32_t lanes, Array priorities, Array weights) {
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingSockets_SteamAPI() == nullptr, 0, "Networking Sockets class not found, Steam may not be initialized: configureConnectionLanes");
-	int *lane_priorities = new int[lanes];
-	for (uint32_t i = 0; i < lanes; i++) {
-		lane_priorities[i] = priorities[i];
+	// Empty arrays mean equal priorities or equal weights, which Steam takes as null
+	ERR_FAIL_COND_V_MSG(!priorities.is_empty() && (uint32_t)priorities.size() < lanes, RESULT_INVALID_PARAM, "Priorities needs one entry per lane, or none: configureConnectionLanes");
+	ERR_FAIL_COND_V_MSG(!weights.is_empty() && (uint32_t)weights.size() < lanes, RESULT_INVALID_PARAM, "Weights needs one entry per lane, or none: configureConnectionLanes");
+	int *lane_priorities = nullptr;
+	if (!priorities.is_empty()) {
+		lane_priorities = new int[lanes];
+		for (uint32_t i = 0; i < lanes; i++) {
+			lane_priorities[i] = priorities[i];
+		}
 	}
 
-	uint16_t *lane_weights = new uint16_t[lanes];
-	for (uint32_t i = 0; i < lanes; i++) {
-		lane_weights[i] = weights[i];
+	uint16_t *lane_weights = nullptr;
+	if (!weights.is_empty()) {
+		lane_weights = new uint16_t[lanes];
+		for (uint32_t i = 0; i < lanes; i++) {
+			lane_weights[i] = weights[i];
+		}
 	}
 	int result = SteamAPI_ISteamNetworkingSockets_ConfigureConnectionLanes(SteamAPI_SteamNetworkingSockets_SteamAPI(), (HSteamNetConnection)connection, lanes, lane_priorities, lane_weights);
 	delete[] lane_priorities;
