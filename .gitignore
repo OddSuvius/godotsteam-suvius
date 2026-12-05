@@ -46,3 +46,4 @@ isteam*.h
 *.o
 *.pdb
 __pycache__/
+*.os
