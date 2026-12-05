@@ -20,3 +20,29 @@ bin/
 /godotsteam/sdk/public
 /godotsteam/sdk/redistributable_bin
 /godot-cpp
+
+# Steamworks SDK: everyone downloads it from Steamworks themselves, it never goes in the repo
+/godotsteam/sdk/*
+!/godotsteam/sdk/Include Steam SDK here
+steamworks_sdk*
+*.zip
+steam_api*.h
+isteam*.h
+*steam_api*.dll
+*steam_api*.lib
+*steam_api*.so
+*steam_api*.dylib
+
+# Build outputs
+/dist/
+/.venv/
+/godotsteam/gen/
+*.so
+*.dll
+*.dylib
+*.a
+*.lib
+*.exp
+*.o
+*.pdb
+__pycache__/
