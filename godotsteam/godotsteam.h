@@ -64,6 +64,7 @@
 
 // Include some system headers
 #include "map"
+#include <vector>
 
 namespace godot {
 
@@ -929,6 +930,8 @@ private:
 	bool is_init_success;
 	bool were_callbacks_embedded;
 
+	std::vector<SteamNetworkingConfigValue_t> config_values;
+	std::vector<CharString> config_strings;
 	const SteamNetworkingConfigValue_t *convert_config_options(Dictionary config_options);
 	CSteamID createSteamID(uint64_t steam_id, AccountType account_type = AccountType(-1));
 	SteamNetworkingIdentity getIdentityFromSteamID(uint64_t steam_id);
