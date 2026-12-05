@@ -39,7 +39,7 @@ python tools/build.py
 
 The result is in `dist/addons/godotsteam`, with the matching Steam API libraries next to each build.
 `build.py` takes `--platform linux windows`, `--target template_debug template_release` and
-`--sdk-version 1.65`.
+`--sdk-version`. On this branch it defaults to SDK 1.64.
 
 ### Steamworks SDK
 

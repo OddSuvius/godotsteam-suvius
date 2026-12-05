@@ -16,6 +16,8 @@ DOWNLOAD_PAGE = "https://partner.steamgames.com/downloads/list"
 ROOT = Path(__file__).resolve().parent.parent
 DEST = ROOT / "godotsteam" / "sdk"
 PARTS = ("sdk/public/", "sdk/redistributable_bin/")
+# This branch is v4.20.1-gde, whose SendMessages call does not compile against SDK 1.65
+PINNED_VERSION = "1.64"
 
 
 def version_key(text):
@@ -104,7 +106,7 @@ def extract(source):
 
 
 def ensure_sdk(version=None, open_page=False, force=False):
-	wanted = version_key(version) if version else None
+	wanted = version_key(version or PINNED_VERSION)
 	current = installed()
 	current_key = dir_version(DEST) if current else None
 	if current and not force and (wanted is None or current_key == wanted):
