@@ -218,41 +218,40 @@ Steam::Steam() :
 // Helper function to turn an array of options into an array of SteamNetworkingConfigValue_t structs. These arrays
 // contain dictionaries of { NetworkingConfigValue enum : value for config }
 const SteamNetworkingConfigValue_t *Steam::convert_config_options(Dictionary config_options) {
-	uint32_t options_size = config_options.size();
-	SteamNetworkingConfigValue_t *option_array = new SteamNetworkingConfigValue_t[options_size];
-
-	if (options_size > 0) {
-		for (uint32_t i = 0; i < options_size; i++) {
-			SteamNetworkingConfigValue_t this_option;
-			int sent_option = (int)config_options.keys()[i];
-
-			// Get the configuration value.
-			// This is a convoluted way of doing it but can't seem to cast the value as an enum so here we are.
-			ESteamNetworkingConfigValue this_value = ESteamNetworkingConfigValue((int)sent_option);
-			Variant::Type value_type = config_options[sent_option].get_type();
-			if (value_type == Variant::INT) {
-				if (sent_option == NETWORKING_CONFIG_CONNECTION_USER_DATA) {
-					SteamAPI_SteamNetworkingConfigValue_t_SetInt64(&this_option, this_value, config_options[sent_option]);
-				}
-				else {
-					SteamAPI_SteamNetworkingConfigValue_t_SetInt32(&this_option, this_value, config_options[sent_option]);
-				}
-			}
-			else if (value_type == Variant::FLOAT) {
-				SteamAPI_SteamNetworkingConfigValue_t_SetFloat(&this_option, this_value, config_options[sent_option]);
-			}
-			else if (value_type == Variant::STRING) {
-				SteamAPI_SteamNetworkingConfigValue_t_SetString(&this_option, this_value, String(config_options[sent_option]).utf8().get_data());
+	// Steam copies the options during the call that receives them, so these buffers only need to live until the next conversion
+	config_values.clear();
+	config_strings.clear();
+	config_values.reserve(config_options.size());
+	config_strings.reserve(config_options.size());
+	Array keys = config_options.keys();
+	for (int i = 0; i < keys.size(); i++) {
+		SteamNetworkingConfigValue_t this_option;
+		int sent_option = (int)keys[i];
+		ESteamNetworkingConfigValue this_value = ESteamNetworkingConfigValue(sent_option);
+		Variant value = config_options[keys[i]];
+		Variant::Type value_type = value.get_type();
+		if (value_type == Variant::INT || value_type == Variant::BOOL) {
+			if (sent_option == NETWORKING_CONFIG_CONNECTION_USER_DATA) {
+				SteamAPI_SteamNetworkingConfigValue_t_SetInt64(&this_option, this_value, (int64_t)value);
 			}
 			else {
-				Object *this_pointer;
-				this_pointer = config_options[sent_option];
-				SteamAPI_SteamNetworkingConfigValue_t_SetPtr(&this_option, this_value, this_pointer);
+				SteamAPI_SteamNetworkingConfigValue_t_SetInt32(&this_option, this_value, (int32_t)value);
 			}
-			option_array[i] = this_option;
 		}
+		else if (value_type == Variant::FLOAT) {
+			SteamAPI_SteamNetworkingConfigValue_t_SetFloat(&this_option, this_value, (float)value);
+		}
+		else if (value_type == Variant::STRING || value_type == Variant::STRING_NAME) {
+			config_strings.push_back(String(value).utf8());
+			SteamAPI_SteamNetworkingConfigValue_t_SetString(&this_option, this_value, config_strings.back().get_data());
+		}
+		else {
+			ERR_PRINT(vformat("Config option %d has an unsupported value type and was skipped: %s", sent_option, Variant::get_type_name(value_type)));
+			continue;
+		}
+		config_values.push_back(this_option);
 	}
-	return option_array;
+	return config_values.data();
 }
 
 // Creating a Steam ID for internal use
@@ -3534,7 +3533,8 @@ int Steam::sendMessageToUser(uint64_t remote_steam_id, const PackedByteArray dat
 // (IPv4 or IPv6).
 uint32_t Steam::createListenSocketIP(String ip_address, Dictionary config_options) {
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingSockets_SteamAPI() == nullptr, 0, "Networking Sockets class not found, Steam may not be initialized: createListenSocketIP");
-	uint32_t listen_socket = SteamAPI_ISteamNetworkingSockets_CreateListenSocketIP(SteamAPI_SteamNetworkingSockets_SteamAPI(), getSteamIPFromString(ip_address), config_options.size(), convert_config_options(config_options));
+	const SteamNetworkingConfigValue_t *options = convert_config_options(config_options);
+	uint32_t listen_socket = SteamAPI_ISteamNetworkingSockets_CreateListenSocketIP(SteamAPI_SteamNetworkingSockets_SteamAPI(), getSteamIPFromString(ip_address), (int)config_values.size(), options);
 	return listen_socket;
 }
 
@@ -3542,7 +3542,8 @@ uint32_t Steam::createListenSocketIP(String ip_address, Dictionary config_option
 // Valve network.
 uint32_t Steam::createListenSocketP2P(int virtual_port, Dictionary config_options) {
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingSockets_SteamAPI() == nullptr, 0, "Networking Sockets class not found, Steam may not be initialized: createListenSocketP2P");
-	uint32_t listen_socket = SteamAPI_ISteamNetworkingSockets_CreateListenSocketP2P(SteamAPI_SteamNetworkingSockets_SteamAPI(), virtual_port, config_options.size(), convert_config_options(config_options));
+	const SteamNetworkingConfigValue_t *options = convert_config_options(config_options);
+	uint32_t listen_socket = SteamAPI_ISteamNetworkingSockets_CreateListenSocketP2P(SteamAPI_SteamNetworkingSockets_SteamAPI(), virtual_port, (int)config_values.size(), options);
 	return listen_socket;
 }
 
@@ -3551,7 +3552,8 @@ uint32_t Steam::createListenSocketP2P(int virtual_port, Dictionary config_option
 // steam backend.) The traffic is relayed over the Steam Datagram Relay network.
 uint32_t Steam::connectP2P(uint64_t remote_steam_id, int virtual_port, Dictionary config_options) {
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingSockets_SteamAPI() == nullptr, 0, "Networking Sockets class not found, Steam may not be initialized: connectP2P");
-	uint32_t listen_socket = SteamAPI_ISteamNetworkingSockets_ConnectP2P(SteamAPI_SteamNetworkingSockets_SteamAPI(), getIdentityFromSteamID(remote_steam_id), virtual_port, config_options.size(), convert_config_options(config_options));
+	const SteamNetworkingConfigValue_t *options = convert_config_options(config_options);
+	uint32_t listen_socket = SteamAPI_ISteamNetworkingSockets_ConnectP2P(SteamAPI_SteamNetworkingSockets_SteamAPI(), getIdentityFromSteamID(remote_steam_id), virtual_port, (int)config_values.size(), options);
 	return listen_socket;
 }
 
@@ -3559,14 +3561,16 @@ uint32_t Steam::connectP2P(uint64_t remote_steam_id, int virtual_port, Dictionar
 // Used with createListenSocketIP.
 uint32_t Steam::connectByIPAddress(String ip_address_with_port, Dictionary config_options) {
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingSockets_SteamAPI() == nullptr, 0, "Networking Sockets class not found, Steam may not be initialized: connectByIPAddress");
-	return SteamAPI_ISteamNetworkingSockets_ConnectByIPAddress(SteamAPI_SteamNetworkingSockets_SteamAPI(), getSteamIPFromString(ip_address_with_port), config_options.size(), convert_config_options(config_options));
+	const SteamNetworkingConfigValue_t *options = convert_config_options(config_options);
+	return SteamAPI_ISteamNetworkingSockets_ConnectByIPAddress(SteamAPI_SteamNetworkingSockets_SteamAPI(), getSteamIPFromString(ip_address_with_port), (int)config_values.size(), options);
 }
 
 // Client call to connect to a server hosted in a Valve data center, on the specified virtual port. You must have placed
 // a ticket for this server into the cache, or else this connect attempt will fail!
 uint32_t Steam::connectToHostedDedicatedServer(uint64_t remote_steam_id, int virtual_port, Dictionary config_options) {
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingSockets_SteamAPI() == nullptr, 0, "Networking Sockets class not found, Steam may not be initialized: connectToHostedDedicatedServer");
-	uint32_t listen_socket = SteamAPI_ISteamNetworkingSockets_ConnectToHostedDedicatedServer(SteamAPI_SteamNetworkingSockets_SteamAPI(), getIdentityFromSteamID(remote_steam_id), virtual_port, config_options.size(), convert_config_options(config_options));
+	const SteamNetworkingConfigValue_t *options = convert_config_options(config_options);
+	uint32_t listen_socket = SteamAPI_ISteamNetworkingSockets_ConnectToHostedDedicatedServer(SteamAPI_SteamNetworkingSockets_SteamAPI(), getIdentityFromSteamID(remote_steam_id), virtual_port, (int)config_values.size(), options);
 	return listen_socket;
 }
 
@@ -4061,7 +4065,8 @@ Dictionary Steam::getFakeIP(int first_port) {
 // this listen socket by calling ConnectByIPAddress.
 uint32_t Steam::createListenSocketP2PFakeIP(int fake_port, Dictionary config_options) {
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingSockets_SteamAPI() == nullptr, 0, "Networking Sockets class not found, Steam may not be initialized: createListenSocketP2PFakeIP");
-	uint32_t listen_socket = SteamAPI_ISteamNetworkingSockets_CreateListenSocketP2PFakeIP(SteamAPI_SteamNetworkingSockets_SteamAPI(), fake_port, config_options.size(), convert_config_options(config_options));
+	const SteamNetworkingConfigValue_t *options = convert_config_options(config_options);
+	uint32_t listen_socket = SteamAPI_ISteamNetworkingSockets_CreateListenSocketP2PFakeIP(SteamAPI_SteamNetworkingSockets_SteamAPI(), fake_port, (int)config_values.size(), options);
 	return listen_socket;
 }
 
