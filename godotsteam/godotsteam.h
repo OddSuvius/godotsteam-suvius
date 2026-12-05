@@ -519,7 +519,7 @@ public:
 //	Dictionary receivedRelayAuthTicket();	<------ Uses datagram relay structs which were removed from base SDK
 	void resetIdentity(uint64_t remote_steam_id);
 	void runNetworkingCallbacks();
-	PackedInt64Array sendMessages(uint32_t connection_handle, Array messages, int flags);
+	PackedInt64Array sendMessages(uint32_t connection_handle, Array messages, int flags, int lane = 0);
 	Dictionary sendMessageToConnection(uint32_t connection_handle, const PackedByteArray message, int flags);
 	Dictionary setCertificate(const PackedByteArray &certificate);
 	bool setConnectionPollGroup(uint32_t connection_handle, uint32_t poll_group);

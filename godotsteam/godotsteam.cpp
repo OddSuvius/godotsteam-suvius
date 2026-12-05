@@ -3574,28 +3574,33 @@ Dictionary Steam::createSocketPair(bool loopback, uint64_t remote_steam_id1, uin
 }
 
 // Send one or more messages without copying the message payload. This is the most efficient way to send messages.
-PackedInt64Array Steam::sendMessages(uint32_t connection_handle, Array messages, int flags) {
+PackedInt64Array Steam::sendMessages(uint32_t connection_handle, Array messages, int flags, int lane) {
 	PackedInt64Array message_results;
 	ERR_FAIL_COND_V_MSG(SteamAPI_SteamNetworkingSockets_SteamAPI() == nullptr, message_results, "Networking Sockets class not found, Steam may not be initialized: sendMessages");
+	ERR_FAIL_COND_V_MSG(lane < 0 || lane > UINT16_MAX, message_results, "Lane must be between 0 and 65535: sendMessages");
 
 	size_t total_messages = messages.size();
 	SteamNetworkingMessage_t **sent_messages = new SteamNetworkingMessage_t *[total_messages];
 	for (size_t i = 0; i < total_messages; i++) {
-		SteamNetworkingMessage_t *message = SteamAPI_ISteamNetworkingUtils_AllocateMessage(SteamAPI_SteamNetworkingUtils_SteamAPI(), sizeof(messages[i]));
-		message->m_pData = messages[i];
+		PackedByteArray data = messages[i];
+		SteamNetworkingMessage_t *message = SteamAPI_ISteamNetworkingUtils_AllocateMessage(SteamAPI_SteamNetworkingUtils_SteamAPI(), data.size());
+		if (data.size() > 0) {
+			memcpy(message->m_pData, data.ptr(), data.size());
+		}
 		message->m_conn = (HSteamNetConnection)connection_handle;
 		message->m_nFlags = flags;
-
+		message->m_idxLane = (uint16)lane;
 		sent_messages[i] = message;
-		SteamAPI_SteamNetworkingMessage_t_Release(message);
 	}
 
+	// The library takes ownership of the messages and releases them once they are sent
 	int64 *messages_output = new int64[total_messages];
 	SteamAPI_ISteamNetworkingSockets_SendMessages(SteamAPI_SteamNetworkingSockets_SteamAPI(), total_messages, sent_messages, messages_output);
 
 	for (size_t i = 0; i < total_messages; i++) {
 		message_results.append((int64_t)messages_output[i]);
 	}
+	delete[] sent_messages;
 	delete[] messages_output;
 	return message_results;
 }
@@ -9351,7 +9356,7 @@ void Steam::_bind_methods() {
 //	ClassDB::bind_method(D_METHOD("receivedRelayAuthTicket"), &Steam::receivedRelayAuthTicket);	<------ Uses datagram relay structs which were removed from base SDK
 	ClassDB::bind_method(D_METHOD("resetIdentity", "remote_steam_id"), &Steam::resetIdentity);
 	ClassDB::bind_method(D_METHOD("runNetworkingCallbacks"), &Steam::runNetworkingCallbacks);
-	ClassDB::bind_method(D_METHOD("sendMessages", "connection_handle", "messages", "flags"), &Steam::sendMessages);
+	ClassDB::bind_method(D_METHOD("sendMessages", "connection_handle", "messages", "flags", "lane"), &Steam::sendMessages, DEFVAL(0));
 	ClassDB::bind_method(D_METHOD("sendMessageToConnection", "connection_handle", "message", "flags"), &Steam::sendMessageToConnection);
 	ClassDB::bind_method(D_METHOD("setCertificate", "certificate"), &Steam::setCertificate);
 	ClassDB::bind_method(D_METHOD("setConnectionPollGroup", "connection_handle", "poll_group"), &Steam::setConnectionPollGroup);

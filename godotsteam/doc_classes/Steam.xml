@@ -5215,9 +5215,11 @@
 			<param index="0" name="connection_handle" type="int" />
 			<param index="1" name="messages" type="Array" />
 			<param index="2" name="flags" type="int" />
+			<param index="3" name="lane" type="int" default="0" />
 			<description>
 				Send one or more messages without copying the message payload. This is the most efficient way to send messages.
-				The library will take ownership of the message structures. They may be modified or become invalid at any time, so you must not read them after passing them to this function.
+				Each entry in [param messages] is a [PackedByteArray] payload. Every message is sent to [param connection_handle] with the same [param flags] on lane [param lane]; lanes other than 0 must first be set up with [method configureConnectionLanes].
+				Returns one value per message: the message number if it was queued, a negative [enum Steam.Result] if it failed, or 0 if it was not attempted because an earlier message on the connection failed.
 			</description>
 		</method>
 		<method name="sendP2PPacket">
