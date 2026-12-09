@@ -26,6 +26,9 @@ the same fixes on `v4.20.1-gde` (SDK 1.64).
 - `setCertificate`, `getCertificateRequest`, `getFakeIP`, `sendMessageToConnection` and
   `getDetailedConnectionStatus` return what Steam actually reported.
 - The `configureConnectionLanes` docs had the priority order backwards: lower numbers are sent first.
+- The Steam overlay works under Godot's Vulkan renderer on Windows when the game is not launched by
+  Steam: auto-init sets `ENABLE_VK_LAYER_VALVE_steam_overlay_1=1` before the display server starts.
+  Needs `steam/initialization/processes/initialize_on_startup=true`.
 
 ## Building
 

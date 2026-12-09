@@ -33,6 +33,7 @@
 #include <godot_cpp/core/defs.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/godot.hpp>
 
 #include "godotsteam.h"
@@ -63,6 +64,12 @@ void initialize_godotsteam(ModuleInitializationLevel level){
 			return;
 		}
 
+#ifdef _WIN32
+		// Steam sets this only for games it launches; the Vulkan overlay layer needs it before vkCreateInstance.
+		if (!OS::get_singleton()->has_environment("ENABLE_VK_LAYER_VALVE_steam_overlay_1")) {
+			OS::get_singleton()->set_environment("ENABLE_VK_LAYER_VALVE_steam_overlay_1", "1");
+		}
+#endif
 		Steam::get_singleton()->run_internal_initialization();
 	}
 	// if (level == MODULE_INITIALIZATION_LEVEL_SERVERS) {
