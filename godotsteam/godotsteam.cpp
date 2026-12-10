@@ -442,15 +442,13 @@ bool Steam::restartAppIfNecessary(uint32_t app_id) {
 
 void Steam::run_callbacks() {
 	SteamAPI_RunCallbacks();
-	if (SteamProjectSettings::get_embed_callbacks() && !SteamProjectSettings::get_auto_init()) {
+	if (were_callbacks_embedded) {
 		WARN_PRINT_ONCE("Embedded callbacks are enabled, disabling them due to manual call.");
-		if (were_callbacks_embedded) {
-			RenderingServer *rendering_server = RenderingServer::get_singleton();
-			ERR_FAIL_COND_MSG(rendering_server == nullptr, "RenderingServer is not present, cannot disconnect Steam callbacks internally.");
-			rendering_server->disconnect("frame_post_draw", callable_mp(this, &Steam::run_internal_callbacks));
+		RenderingServer *rendering_server = RenderingServer::get_singleton();
+		ERR_FAIL_COND_MSG(rendering_server == nullptr, "RenderingServer is not present, cannot disconnect Steam callbacks internally.");
+		rendering_server->disconnect("frame_post_draw", callable_mp(this, &Steam::run_internal_callbacks));
 
-			were_callbacks_embedded = false;
-		}
+		were_callbacks_embedded = false;
 	}
 }
 
@@ -463,19 +461,27 @@ void Steam::run_internal_initialization() {
 }
 
 void Steam::set_internal_callbacks(bool embed_callbacks) {
-	if (!SteamProjectSettings::get_auto_init()) {
-		if (embed_callbacks || SteamProjectSettings::get_embed_callbacks()) {
-			RenderingServer *rendering_server = RenderingServer::get_singleton();
-			ERR_FAIL_COND_MSG(rendering_server == nullptr, "RenderingServer is not present, cannot connect Steam callbacks internally.");
-			rendering_server->connect("frame_post_draw", callable_mp(this, &Steam::run_internal_callbacks));
-
-			were_callbacks_embedded = true;
-		}
+	if (were_callbacks_embedded || !(embed_callbacks || SteamProjectSettings::get_embed_callbacks())) {
+		return;
 	}
+	RenderingServer *rendering_server = RenderingServer::get_singleton();
+	if (rendering_server == nullptr) {
+		// Auto-init runs before the RenderingServer exists; connect once the main loop starts.
+		callable_mp(this, &Steam::set_internal_callbacks).call_deferred(embed_callbacks);
+		return;
+	}
+	rendering_server->connect("frame_post_draw", callable_mp(this, &Steam::run_internal_callbacks));
+
+	were_callbacks_embedded = true;
 }
 
 // Initialize the SDK, without worrying about the cause of failure.
 bool Steam::steamInit(uint32_t app_id, bool embed_callbacks) {
+	if (is_init_success) {
+		set_internal_callbacks(embed_callbacks);
+		return true;
+	}
+
 	if (app_id == 0) {
 		app_id = SteamProjectSettings::get_id_in_use();
 	}
@@ -500,8 +506,9 @@ bool Steam::steamInit(uint32_t app_id, bool embed_callbacks) {
 // Initialize the Steamworks SDK. On success STEAM_API_INIT_RESULT_OK is returned.
 // Otherwise, if error_message is non-NULL, it will receive a non-localized message that explains the reason for the failure.
 Dictionary Steam::steamInitEx(uint32_t app_id, bool embed_callbacks) {
-	if (SteamProjectSettings::get_auto_init()) {
-		WARN_PRINT_ONCE("Auto-initialization and manual initialization were used. It is recommended you remove one Steam initialization method.");
+	if (is_init_success) {
+		set_internal_callbacks(embed_callbacks);
+		return init_result;
 	}
 	start_initialization_verbose(app_id, embed_callbacks);
 	return init_result;

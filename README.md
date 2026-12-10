@@ -28,7 +28,13 @@ the same fixes on `v4.20.1-gde` (SDK 1.64).
 - The `configureConnectionLanes` docs had the priority order backwards: lower numbers are sent first.
 - The Steam overlay works under Godot's Vulkan renderer on Windows when the game is not launched by
   Steam: auto-init sets `ENABLE_VK_LAYER_VALVE_steam_overlay_1=1` before the display server starts.
-  Needs `steam/initialization/processes/initialize_on_startup=true`.
+- `steam/initialization/processes/initialize_on_startup` is on by default, because the overlay can only
+  attach under Vulkan when Steam starts before the window. Turn it off to start Steam yourself, without
+  the overlay under Vulkan.
+- `steamInit` and `steamInitEx` return the existing result when Steam has already started, instead of
+  starting it a second time, so auto-init and a manual call can be used together.
+- Embedded callbacks work with auto-init: they connect once the main loop starts.
+- Every setting's initial value is its real default, so export keeps a value you set to `true`.
 
 ## Building
 

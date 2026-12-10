@@ -77,11 +77,6 @@ void initialize_godotsteam(ModuleInitializationLevel level){
 	// 	ClassDB::register_class<SteamPacketPeer>();
 	// }
 	if (level == MODULE_INITIALIZATION_LEVEL_SCENE) {
-		if (SteamProjectSettings::get_auto_init() && SteamProjectSettings::get_embed_callbacks()) {
-			WARN_PRINT_ONCE("[STEAM] Cannot use auto-initialization and embed callbacks together currently. Embed callbacks ignored; call run_callbacks() manually.");
-			// This just warns until we can fix the inability to link to SceneTree this early.
-			// Steam::get_singleton()->set_internal_callbacks();
-		}
 		ClassDB::register_class<SteamMultiplayerPeer>();
 		ClassDB::register_class<SteamPacketPeer>();
 	}

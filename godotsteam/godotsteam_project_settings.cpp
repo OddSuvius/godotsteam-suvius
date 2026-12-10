@@ -72,9 +72,9 @@ void SteamProjectSettings::register_settings() {
 
 	// Set up our initialization process options
 	if (!ProjectSettings::get_singleton()->has_setting("steam/initialization/processes/initialize_on_startup")) {
-		ProjectSettings::get_singleton()->set("steam/initialization/processes/initialize_on_startup", false);
+		ProjectSettings::get_singleton()->set("steam/initialization/processes/initialize_on_startup", true);
 	}
-	ProjectSettings::get_singleton()->set_initial_value("steam/initialization/processes/initialize_on_startup", false);
+	ProjectSettings::get_singleton()->set_initial_value("steam/initialization/processes/initialize_on_startup", true);
 	ProjectSettings::get_singleton()->set_as_basic("steam/initialization/processes/initialize_on_startup", true);
 
 	if (!ProjectSettings::get_singleton()->has_setting("steam/initialization/processes/embed_callbacks")) {
